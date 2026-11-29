@@ -1,0 +1,64 @@
+name: Render 4D Mandelbrot-Julia
+on:
+  workflow_dispatch:
+  push:
+    branches: ['experiment/mandelbrot-4d']
+    paths:
+      - 'scripts/render_mandelbrot_4d.py'
+      - '.github/workflows/render-mandelbrot-4d.yml'
+permissions:
+  contents: write
+concurrency:
+  group: render-mandelbrot-4d
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install CPU rendering dependencies
+        run: python -m pip install numpy matplotlib scikit-image pillow plotly
+      - name: Render coordinate slices, 3D mesh and rotation
+        env:
+          MPLBACKEND: Agg
+          OPENBLAS_NUM_THREADS: '2'
+        run: python scripts/render_mandelbrot_4d.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mandelbrot-4d
+          path: docs/generated/mandelbrot-4d/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish previews to experiment branch only
+        if: github.ref == 'refs/heads/experiment/mandelbrot-4d'
+        shell: bash
+        run: |
+          set -eu
+          branch=experiment/mandelbrot-4d
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          cp docs/generated/mandelbrot-4d/{coordinate-slices.png,volume.png,rotation.gif} "$tmp/"
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin "$branch"
+            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- scripts/render_mandelbrot_4d.py .github/workflows/render-mandelbrot-4d.yml; then
+              echo 'Rendering inputs changed; newer run will publish.'
+              exit 0
+            fi
+            git reset --hard FETCH_HEAD
+            mkdir -p docs/generated/mandelbrot-4d
+            cp "$tmp/"* docs/generated/mandelbrot-4d/
+            git add -f docs/generated/mandelbrot-4d/{coordinate-slices.png,volume.png,rotation.gif}
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m 'docs: refresh 4D fractal previews'
+            if git push origin "HEAD:refs/heads/$branch"; then exit 0; fi
+            sleep "$attempt"
+          done
+          exit 1
