@@ -1,0 +1,60 @@
+name: Render matrix Mandelbrot
+on:
+  push:
+    branches: [experiment/matrix-mandelbrot]
+    paths:
+      - 'scripts/render_matrix_mandelbrot.py'
+      - '.github/workflows/render-matrix-mandelbrot.yml'
+permissions:
+  contents: write
+concurrency:
+  group: matrix-mandelbrot-render
+  cancel-in-progress: true
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install numerical rendering dependencies
+        run: python -m pip install numpy matplotlib pillow scikit-image plotly
+      - name: Validate and render
+        run: python scripts/render_matrix_mandelbrot.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: matrix-mandelbrot
+          path: docs/generated/matrix-mandelbrot/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish previews on the experiment branch only
+        shell: bash
+        run: |
+          set -euo pipefail
+          branch=experiment/matrix-mandelbrot
+          dir=docs/generated/matrix-mandelbrot
+          tmp=$(mktemp -d)
+          trap 'rm -rf "$tmp"' EXIT
+          cp "$dir"/matrix-slices.png "$dir"/matrix-3d.png "$dir"/trace-sweep.gif "$tmp/"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3; do
+            git fetch --no-tags origin "$branch"
+            if ! git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- scripts/render_matrix_mandelbrot.py .github/workflows/render-matrix-mandelbrot.yml; then
+              echo "Render inputs changed; skip stale previews."
+              exit 0
+            fi
+            git reset --hard FETCH_HEAD
+            mkdir -p "$dir"
+            cp "$tmp"/* "$dir/"
+            git add -f "$dir"/matrix-slices.png "$dir"/matrix-3d.png "$dir"/trace-sweep.gif
+            if git diff --cached --quiet; then exit 0; fi
+            git commit -m 'docs: refresh matrix Mandelbrot previews'
+            if git push origin "HEAD:refs/heads/$branch"; then exit 0; fi
+            sleep "$attempt"
+          done
+          exit 1
