@@ -4,6 +4,33 @@ Fractal Studio is a local fractal exploration app with a native C++ compute back
 
 Fractal Studio 是一个本地运行的交互式分形实验室：后端负责原生 C++ 计算、产物管理和 HTTP API，前端提供地图探索、Julia、3D、视频导出和系统诊断界面。
 
+## 4D Mandelbrot–Julia experiment / 四维分形实验
+
+[![Render 4D slices](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-mandelbrot-4d.yml/badge.svg?branch=experiment%2Fmandelbrot-4d)](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-mandelbrot-4d.yml)
+
+The quadratic iteration is unchanged: `z[n+1] = z[n]^2 + c`. Both complex values `z0` and `c` vary independently. The four real coordinates are `(Re z0, Im z0, Re c, Im c)`. Images approximate the non-escaping set by a finite iteration budget; the complete set is unbounded. The escape test uses `|z| > max(2, |c|)`.
+
+### Six coordinate slices / 六种二维截面
+
+![Coordinate slices](docs/generated/mandelbrot-4d/coordinate-slices.png)
+
+### 3D cross-section at Im c = 0 / 三维截面
+
+![Three-dimensional cross-section](docs/generated/mandelbrot-4d/volume.png)
+
+### Rotating a plane from Mandelbrot to Julia / 四维旋转切片
+
+![Plane rotation](docs/generated/mandelbrot-4d/rotation.gif)
+
+The [Actions artifacts](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-mandelbrot-4d.yml) also contain a standalone interactive 3D HTML mesh. The mesh is clipped to the sampled box, and thin features outside voxel resolution may be missed. This is an isolated CPU experiment; the existing application is unchanged.
+
+Local reproduction:
+
+```bash
+python -m pip install numpy matplotlib scikit-image pillow plotly
+python scripts/render_mandelbrot_4d.py
+```
+
 ## Automatic rendering / 自动渲染
 
 [![Render gallery](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-gallery.yml/badge.svg)](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-gallery.yml)
