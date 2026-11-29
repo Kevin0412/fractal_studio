@@ -4,6 +4,32 @@ Fractal Studio is a local fractal exploration app with a native C++ compute back
 
 Fractal Studio 是一个本地运行的交互式分形实验室：后端负责原生 C++ 计算、产物管理和 HTTP API，前端提供地图探索、Julia、3D、视频导出和系统诊断界面。
 
+## Matrix Mandelbrot experiment / 实矩阵 Mandelbrot 实验
+
+This branch studies the four-real-dimensional parameter space of real 2×2 matrices, with Z₀ = 0 and Zₙ₊₁ = Zₙ² + C.
+
+[![Matrix render](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-matrix-mandelbrot.yml/badge.svg?branch=experiment%2Fmatrix-mandelbrot)](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-matrix-mandelbrot.yml)
+
+![Matrix slices](docs/generated/matrix-mandelbrot/matrix-slices.png)
+
+![Fixed-trace 3D surfaces](docs/generated/matrix-mandelbrot/matrix-3d.png)
+
+![Fourth coordinate sweep](docs/generated/matrix-mandelbrot/trace-sweep.gif)
+
+[Actions artifacts (including interactive 3D HTML)](https://github.com/Kevin0412/fractal_studio/actions?query=branch%3Aexperiment%2Fmatrix-mandelbrot)
+
+Write C = [[t+x, y+z], [y-z, t-x]]. The eigenvalues are t ± sqrt(x²+y²−z²).
+For diagonalizable matrices, boundedness is equivalent to both scalar eigenvalues belonging to the ordinary Mandelbrot set. For a defective repeated eigenvalue, the derivative orbit dₙ₊₁ = 2pₙdₙ+1 must also stay bounded. The rendered images are finite-iteration spectral approximations and do not resolve this exceptional Jordan locus. The set is unbounded (e.g. arbitrary strictly upper triangular nilpotent matrices); 3D surfaces are clipped to a finite plotting box, not artificially capped.
+
+本分支只做独立的数值可视化实验，暂不改变 C++ 后端或 Vue 前端。黑色表示在迭代上限内未观察到特征值逃逸。
+
+Local reproduction:
+
+```bash
+python -m pip install numpy matplotlib pillow scikit-image plotly
+python scripts/render_matrix_mandelbrot.py
+```
+
 ## Automatic rendering / 自动渲染
 
 [![Render gallery](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-gallery.yml/badge.svg)](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-gallery.yml)
