@@ -1,0 +1,67 @@
+name: Render animation showcase
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, demo/animation-showcase]
+    paths:
+      - 'backend/**'
+      - 'scripts/render_animation_showcase.py'
+      - '.github/workflows/render-animation-showcase.yml'
+permissions:
+  contents: read
+concurrency:
+  group: animation-showcase-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  render:
+    name: Render ${{ matrix.demo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        demo: [zoom, transition, mesh]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install native build and render dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libopencv-dev libsqlite3-dev libboost-dev libmpfr-dev ffmpeg fonts-dejavu-core
+          python -m pip install Pillow 'matplotlib>=3.8,<4' numpy trimesh
+      - name: Build native CPU backend
+        run: |
+          cmake -S backend -B runtime/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build runtime/build --target fractal_studio_backend -j2
+      - name: Render actual project outputs
+        env:
+          DEMO: ${{ matrix.demo }}
+          FSD_STARTUP_BENCHMARK: 'off'
+          OMP_NUM_THREADS: '2'
+        run: |
+          ./runtime/build/fractal_studio_backend 18080 > /tmp/fractal-showcase.log 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" 2>/dev/null || true' EXIT
+          python -m py_compile scripts/render_animation_showcase.py
+          python scripts/render_animation_showcase.py "$DEMO" || { cat /tmp/fractal-showcase.log; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: showcase-${{ matrix.demo }}
+          path: |
+            showcase-output/${{ matrix.demo }}/*.mp4
+            showcase-output/${{ matrix.demo }}/*.png
+            showcase-output/${{ matrix.demo }}/*.json
+            showcase-output/${{ matrix.demo }}/*.glb
+            showcase-output/${{ matrix.demo }}/*.stl
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: showcase-debug-${{ matrix.demo }}
+          path: |
+            /tmp/fractal-showcase.log
+            showcase-output/${{ matrix.demo }}/*.json
+          if-no-files-found: ignore
