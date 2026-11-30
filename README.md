@@ -14,6 +14,18 @@ Real CPU-rendered project preview. The workflow captures the running native C++ 
 
 [Download workflow artifacts](https://github.com/Kevin0412/fractal_studio/actions).
 
+### Animation showcase / 动画演示
+
+[Animation showcase workflow](https://github.com/Kevin0412/fractal_studio/actions/workflows/render-animation-showcase.yml) renders independent CPU jobs. The MP4s, native PNGs, export reports and 3D models are downloadable from each run's artifacts.
+
+| Artifact | Contents |
+|---|---|
+| `showcase-zoom` | Mandelbrot zoom (18 octaves), annotated ln-map sampling demonstration, native strip and endpoint frames |
+| `showcase-transition` | Native 0–90° transition slice animation from Mandelbrot to Burning Ship, endpoint images |
+| `showcase-mesh` | Native marching-cubes transition GLB/STL, a 360° software-rendered turntable and a preview PNG |
+
+The demos use the existing C++ API; the explanatory overlay and mesh camera animation are presentation-only. No GPU is required. The original static gallery workflow remains unchanged.
+
 ## Quick Start / 快速启动
 
 Recommended local development start:
